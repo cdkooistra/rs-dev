@@ -1,0 +1,44 @@
+# Variables come from the state dir's .env (written by `rs-dev setup`).
+name: ${RS_PROJECT:-rs-dev}
+
+services:
+  resourcespace:
+    build:
+      context: .
+      args:
+        RS_VERSION: ${RS_VERSION:?run 'rs-dev setup'}
+        RS_REVISION: ${RS_REVISION:-}
+        UBUNTU_VERSION: ${UBUNTU_VERSION:-latest}
+        UBUNTU_MIRROR: ${UBUNTU_MIRROR:-}
+    restart: "no"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    volumes:
+      - filestore:/var/www/html/filestore
+      - ${RS_STATE_DIR}/config.php:/var/www/html/include/config.php
+    networks: [frontend, backend]
+    ports:
+      - "${RS_PORT:-8080}:80"
+
+  mariadb:
+    image: mariadb:${MARIADB_VERSION:-11}
+    restart: "no"
+    env_file:
+      - ${RS_STATE_DIR}/db.env
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    volumes:
+      - mariadb:/var/lib/mysql
+    networks: [backend]
+
+networks:
+  frontend:
+  backend:
+
+volumes:
+  mariadb:
+  filestore:
