@@ -9,8 +9,9 @@ devenv.local.yaml
 # pre-commit
 .pre-commit-config.yaml
 
-# rs-dev generated state
+# rs-dev generated state + local config
 .rs-dev/
+.env
 
 # Python
 __pycache__/

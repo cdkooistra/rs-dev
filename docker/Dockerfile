@@ -4,10 +4,6 @@ FROM ubuntu:${UBUNTU_VERSION}
 
 # Optional apt mirror, e.g. http://nl.archive.ubuntu.com/ubuntu
 ARG UBUNTU_MIRROR=
-# ResourceSpace SVN release branch, e.g. 11.0 (always passed by compose)
-ARG RS_VERSION
-# SVN revision of that branch; changes bust the cached checkout layer
-ARG RS_REVISION=
 
 LABEL org.opencontainers.image.description="ResourceSpace development image"
 
@@ -39,9 +35,17 @@ ADD cronjob /etc/cron.daily/resourcespace
 
 WORKDIR /var/www/html
 
+# Declared here, not at the top: a changed build arg invalidates every RUN
+# after its declaration, and a new upstream revision should only redo the
+# checkout, not the apt install above.
+# ResourceSpace SVN release branch, e.g. 11.0 (always passed by compose)
+ARG RS_VERSION
+# SVN revision of that branch (passed by rs-dev); pins the checkout
+ARG RS_REVISION=
 RUN echo "ResourceSpace ${RS_VERSION} r${RS_REVISION}" \
     && rm -f index.html \
-    && svn co -q "https://svn.resourcespace.com/svn/rs/releases/${RS_VERSION}" . \
+    && svn co -q ${RS_REVISION:+-r "$RS_REVISION"} \
+       "https://svn.resourcespace.com/svn/rs/releases/${RS_VERSION}" . \
     && mkdir -p filestore && chmod 777 filestore \
     && chmod -R 777 include/
 

@@ -1,5 +1,4 @@
-# Variables come from the state dir's .env (written by `rs-dev setup`).
-name: ${RS_PROJECT:-rs-dev}
+name: ${RS_PROJECT:?run 'rs-dev setup'}
 
 services:
   resourcespace:
