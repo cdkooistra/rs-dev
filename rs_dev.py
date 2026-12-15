@@ -397,6 +397,35 @@ def wait_ready(url: str, timeout: int = 120) -> None:
     die("ResourceSpace did not become ready in time")
 
 
+def admin_api_key(settings: dict[str, str]) -> str:
+    """Ask ResourceSpace for the installed admin user's private API key."""
+    php = (
+        'require "include/boot.php"; '
+        'require_once "include/api_functions.php"; '
+        "$user = get_user_by_username($argv[1]); "
+        'if ($user === false) { fwrite(STDERR, "Admin user not found\\n"); exit(1); } '
+        "echo get_api_key($user);"
+    )
+    result = compose(
+        settings,
+        "exec",
+        "-T",
+        "resourcespace",
+        "php",
+        "-r",
+        php,
+        "--",
+        settings["RS_ADMIN_USER"],
+        capture=True,
+        check=False,
+    )
+    key = result.stdout.strip()
+    if result.returncode != 0 or not re.fullmatch(r"[0-9a-f]{64}", key):
+        detail = result.stderr.strip()
+        die("could not retrieve the admin API key" + (f": {detail}" if detail else ""))
+    return key
+
+
 def cmd_install(_args) -> None:
     env = need_state()
     db = read_env(DB_ENV_FILE)
@@ -444,9 +473,12 @@ def cmd_install(_args) -> None:
     if f"'{url}'" not in CONFIG_PHP.read_text():
         die(f"could not set $baseurl in {CONFIG_PHP}")
 
+    api_key = admin_api_key(env)
     print(
         f"\ninstalled.\n  URL:      {url}\n"
-        f"  Username: {env['RS_ADMIN_USER']}\n  Password: {env['RS_ADMIN_PASSWORD']}"
+        f"  Username: {env['RS_ADMIN_USER']}\n"
+        f"  Password: {env['RS_ADMIN_PASSWORD']}\n"
+        f"  API key:  {api_key}"
     )
 
 

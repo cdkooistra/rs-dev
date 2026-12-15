@@ -17,7 +17,8 @@ python3 /path/to/rs-dev/rs_dev.py init
 - `up` (build + start)
 - `install` (run the web installer)
 
-The admin password is random and printed at the end (also in `.rs-dev/state.env`).
+The admin password is random and printed at the end (also in `.rs-dev/state.env`). The installed
+admin user's ResourceSpace API key is retrieved and printed alongside the credentials.
 
 ## Commands
 
